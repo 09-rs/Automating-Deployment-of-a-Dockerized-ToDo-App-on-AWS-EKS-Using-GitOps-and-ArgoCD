@@ -23,11 +23,11 @@ spec:
     spec:
       containers:
         - name: todo-app
-          image: 232428702881.dkr.ecr.ap-south-1.amazonaws.com/todo-gitops-app:2f2918eb4e770c9cc0841538863ee9d41a58ca04
+          image: 232428702881.dkr.ecr.ap-south-1.amazonaws.com/todo-gitops-app:ab3f3de6a9d69a10437fd510b06c8e778963c4c9
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
-              containerPort: 80
+              containerPort: 8080
           resources:
             requests:
               cpu: 100m
@@ -48,13 +48,13 @@ spec:
             initialDelaySeconds: 10
             periodSeconds: 20
           securityContext:
+            runAsNonRoot: true
+            runAsUser: 101
+            runAsGroup: 101
             allowPrivilegeEscalation: false
             capabilities:
               drop:
                 - ALL
-              add:
-                - CHOWN
-                - NET_BIND_SERVICE
 ---
 apiVersion: v1
 kind: Service
