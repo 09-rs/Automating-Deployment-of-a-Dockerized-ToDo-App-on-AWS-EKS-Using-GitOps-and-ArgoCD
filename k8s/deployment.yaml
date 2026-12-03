@@ -52,6 +52,9 @@ spec:
             capabilities:
               drop:
                 - ALL
+              add:
+                - CHOWN
+                - NET_BIND_SERVICE
 ---
 apiVersion: v1
 kind: Service
