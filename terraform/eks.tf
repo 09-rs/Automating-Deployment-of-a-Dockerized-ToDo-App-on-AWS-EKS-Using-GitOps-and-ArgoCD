@@ -9,9 +9,12 @@ module "eks" {
   vpc_id     = module.vpc.vpc_id
   subnet_ids = module.vpc.public_subnets
 
-  endpoint_public_access = true
+  endpoint_public_access  = true
+  endpoint_private_access = true
 
-  endpoint_public_access_cidrs = [var.cluster_endpoint_public_access_cidr]
+  endpoint_public_access_cidrs = [
+    var.cluster_endpoint_public_access_cidr
+  ]
 
   enable_cluster_creator_admin_permissions = true
 
@@ -24,7 +27,7 @@ module "eks" {
   eks_managed_node_groups = {
     default = {
       name           = "${var.project_name}-nodes"
-      instance_types = ["t3.medium"]
+      instance_types = ["t3.small"]
       subnet_ids     = module.vpc.public_subnets
 
       min_size     = 1
