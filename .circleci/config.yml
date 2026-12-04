@@ -1,3 +1,4 @@
+
 version: 2.1
 
 orbs:
@@ -16,7 +17,7 @@ jobs:
             - npm-v1-{{ checksum "Appcode/package-lock.json" }}
 
       - run:
-          name: Install dependencies
+          name: Install frontend dependencies
           command: cd Appcode && npm ci
 
       - save_cache:
@@ -25,11 +26,11 @@ jobs:
             - Appcode/node_modules
 
       - run:
-          name: Run tests
+          name: Run frontend tests
           command: cd Appcode && npm test
 
       - run:
-          name: Build production app
+          name: Build production frontend
           command: cd Appcode && npm run build
 
       - run:
@@ -79,8 +80,7 @@ jobs:
 
       - run:
           name: Push frontend commit-tagged image
-          command: |
-            docker push "$ECR_REPOSITORY_URI:$CIRCLE_SHA1"
+          command: docker push "$ECR_REPOSITORY_URI:$CIRCLE_SHA1"
 
       - run:
           name: Tag and push latest frontend image
@@ -100,8 +100,91 @@ jobs:
 
       - run:
           name: Push backend commit-tagged image
+          command: docker push "$ECR_REPOSITORY_URI:backend-$CIRCLE_SHA1"
+
+  update-manifests:
+    docker:
+      - image: cimg/node:22.20
+    working_directory: ~/project
+    environment:
+      ECR_REPOSITORY_URI: 232428702881.dkr.ecr.ap-south-1.amazonaws.com/todo-gitops-app
+
+    steps:
+      - checkout
+
+      - run:
+          name: Verify GitHub token exists
           command: |
-            docker push "$ECR_REPOSITORY_URI:backend-$CIRCLE_SHA1"
+            if [ -z "$GH_TOKEN" ]; then
+              echo "GH_TOKEN is missing."
+              exit 1
+            fi
+
+      - run:
+          name: Configure Git identity
+          command: |
+            git config user.name "circleci-bot"
+            git config user.email "circleci-bot@users.noreply.github.com"
+
+            git remote set-url origin \
+              "https://github.com/09-rs/Automating-Deployment-of-a-Dockerized-ToDo-App-on-AWS-EKS-Using-GitOps-and-ArgoCD.git"
+
+      - run:
+          name: Update Kubernetes image tags
+          command: |
+            AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\r\n')"
+
+            git -c http.extraheader="$AUTH_HEADER" fetch origin main
+            git rebase origin/main
+
+            node <<'NODE'
+            const fs = require("fs");
+
+            const repository = process.env.ECR_REPOSITORY_URI;
+            const sha = process.env.CIRCLE_SHA1;
+
+            const updates = [
+              { file: "k8s/deployment.yaml", tag: sha },
+              { file: "k8s/backend-deployment.yaml", tag: `backend-${sha}` }
+            ];
+
+            for (const update of updates) {
+              const contents = fs.readFileSync(update.file, "utf8");
+
+              const pattern =
+                /^(\s*image:\s*)232428702881\.dkr\.ecr\.ap-south-1\.amazonaws\.com\/todo-gitops-app:[^\s]+(\s*)$/m;
+
+              if (!pattern.test(contents)) {
+                throw new Error(`Expected image not found in ${update.file}`);
+              }
+
+              const updated = contents.replace(
+                pattern,
+                `$1${repository}:${update.tag}$2`
+              );
+
+              fs.writeFileSync(update.file, updated);
+              console.log(`Updated ${update.file}`);
+            }
+            NODE
+
+      - run:
+          name: Commit and push GitOps changes
+          command: |
+            git diff --check
+
+            if git diff --quiet; then
+              echo "No manifest changes required."
+              exit 0
+            fi
+
+            git add k8s/deployment.yaml k8s/backend-deployment.yaml
+
+            git commit -m "[skip ci] Update Kubernetes images to ${CIRCLE_SHA1}"
+
+            AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\r\n')"
+
+            git -c http.extraheader="$AUTH_HEADER" push origin HEAD:main
 
 workflows:
   todo-ci-cd:
@@ -111,6 +194,13 @@ workflows:
       - build-and-push:
           requires:
             - test-and-build
+          filters:
+            branches:
+              only: main
+
+      - update-manifests:
+          requires:
+            - build-and-push
           filters:
             branches:
               only: main
