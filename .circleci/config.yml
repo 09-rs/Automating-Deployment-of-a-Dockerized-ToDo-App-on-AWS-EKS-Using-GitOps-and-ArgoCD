@@ -137,7 +137,7 @@ jobs:
             git -c http.extraheader="$AUTH_HEADER" fetch origin main
             git rebase origin/main
 
-            node <<'NODE'
+            node \<<'NODE'
             const fs = require("fs");
 
             const repository = process.env.ECR_REPOSITORY_URI;
