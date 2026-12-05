@@ -184,7 +184,7 @@ jobs:
 
             AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\r\n')"
 
-            git -c http.extraheader="$AUTH_HEADER" push origin HEAD:main
+            git -c http.extraheader= -c http.extraheader="$AUTH_HEADER" push origin HEAD:main
 
 workflows:
   todo-ci-cd:
