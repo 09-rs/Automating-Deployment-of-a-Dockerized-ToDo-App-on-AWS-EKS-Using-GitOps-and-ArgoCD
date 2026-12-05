@@ -23,7 +23,7 @@ spec:
     spec:
       containers:
         - name: todo-app
-          image: 232428702881.dkr.ecr.ap-south-1.amazonaws.com/todo-gitops-app:ab3f3de6a9d69a10437fd510b06c8e778963c4c9
+          image: 232428702881.dkr.ecr.ap-south-1.amazonaws.com/todo-gitops-app:c69eff9e5ce964ed2abe11b25f713782c5f13bf8
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
