@@ -21,6 +21,15 @@ spec:
       labels:
         app: todo-app
     spec:
+      nodeSelector:
+        eks.amazonaws.com/nodegroup: todo-gitops-private-nodes-0051ed7a2d0e44b38b96412563
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app: todo-app
       containers:
         - name: todo-app
           image: 232428702881.dkr.ecr.ap-south-1.amazonaws.com/todo-gitops-app:c69eff9e5ce964ed2abe11b25f713782c5f13bf8

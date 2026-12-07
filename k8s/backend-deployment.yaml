@@ -1,3 +1,4 @@
+
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -20,6 +21,8 @@ spec:
       labels:
         app: todo-backend
     spec:
+      nodeSelector:
+        eks.amazonaws.com/nodegroup: todo-gitops-private-nodes-0051ed7a2d0e44b38b96412563
       serviceAccountName: todo-backend
       containers:
         - name: todo-backend
