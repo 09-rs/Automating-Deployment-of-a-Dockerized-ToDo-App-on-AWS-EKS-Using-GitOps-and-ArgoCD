@@ -26,7 +26,7 @@ spec:
       serviceAccountName: todo-backend
       containers:
         - name: todo-backend
-          image: 232428702881.dkr.ecr.ap-south-1.amazonaws.com/todo-gitops-app:backend-79d7abc5a71390592aad76d44346af6ad46bcb10
+          image: 232428702881.dkr.ecr.ap-south-1.amazonaws.com/todo-gitops-app:backend-5ff90e3c7611b4d95bc839841596869160aac3be
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
